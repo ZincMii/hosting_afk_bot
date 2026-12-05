@@ -101,7 +101,6 @@ function startBot() {
         console.log(`✅ Spawn | ${bot.username} | ${bot.version}`);
     });
 
-    // FIX: gửi đúng N lần, không gửi thêm lần đầu ngoài interval
     function sendRepeated(command, label, times, interval) {
         let count = 0;
         const i = setInterval(() => {
@@ -117,10 +116,15 @@ function startBot() {
         activeIntervals.push(i);
     }
 
+    const SPAM_FILTER = /\d+\/\d+❤|\d+\/\d+ mana/i;
+
     bot.on("message", jsonMsg => {
         const text = jsonMsg.toString();
         const lower = text.toLowerCase();
-        console.log("📩 CHAT:", text);
+
+        if (!SPAM_FILTER.test(text) && text.trim() !== "") {
+            console.log("📩 CHAT:", text);
+        }
 
         if (!authSent) {
             if (lower.includes("/register") || lower.includes("đăng ký") || lower.includes("register with")) {
@@ -155,13 +159,10 @@ function startBot() {
         }
     });
 
-    // Debug heartbeat
     const iDebug = setInterval(() => {
         if (currentBot !== bot) return;
         const ping = bot.player?.ping ?? "?";
         const pos = bot.entity?.position;
-        const posStr = pos ? `${pos.x.toFixed(1)} ${pos.y.toFixed(1)} ${pos.z.toFixed(1)}` : "?";
-        console.log(`💓 Ping=${ping} | XYZ=${posStr}`);
         io.emit("status", {
             connected: isConnected,
             ping,
@@ -196,7 +197,6 @@ app.use(express.json());
 
 app.get("/", (req, res) => res.send(HTML));
 
-// REST endpoint để gửi lệnh — dùng từ UI hoặc external
 app.post("/cmd", (req, res) => {
     const { command } = req.body || {};
     if (!command || typeof command !== "string") return res.status(400).json({ error: "Missing command" });
@@ -406,14 +406,6 @@ socket.on("status", data => {
   if (data.ping !== undefined) pingEl.textContent = data.ping + "ms";
   if (data.pos) posEl.textContent = data.pos.x + " " + data.pos.y + " " + data.pos.z;
 });
-
-function colorize(msg) {
-  const map = { "✅":"tag-ok","📩":"tag-chat","⚠️":"tag-warn","🔑":"tag-ok","🔄":"tag-warn","🚫":"tag-err","💓":"tag-ok" };
-  const span = document.createElement("span");
-  span.className = "log-msg";
-  span.textContent = msg;
-  return span.outerHTML;
-}
 
 function addLine(data, animate) {
   const line = document.createElement("div");
